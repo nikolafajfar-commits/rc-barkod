@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barkod za uplatu RC Varaždin</title>
+<meta name="claude:search" content="Alat za izradu HUB-3 barkoda za uplate na račune Rotary kluba Varaždin. Odaberete račun kluba ili donacijski račun, upišete iznos, opis, model i poziv na broj, a stranica napravi 2D barkod (PDF417) kao sliku za skeniranje u mobilnom bankarstvu. Jedan ekran s obrascem i plavim naglaskom. Generator barkoda za plaćanje, uplatnica, članarina, donacija.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+/* Plan: jedan uski stupac kao na mobitelu; plavi naglasak za odabrano i glavnu radnju; bijele kartice na sivoj podlozi. */
+:root{--bg:#F3F4F6;--card:#FFFFFF;--ink:#16202E;--muted:#5A6372;--line:#CDD3DC;--accent:#1D4F91;--accent-ink:#FFFFFF;--accent-soft:#E8EEF7;--accent-strong:#163C6E;--err:#B3261E;--err-soft:#FCEBEA;--body:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10151C;--card:#1A222D;--ink:#EEF1F5;--muted:#A3ADBA;--line:#3A4654;--accent:#2E6CC0;--accent-ink:#FFFFFF;--accent-soft:#1E2F47;--accent-strong:#C3D9F6;--err:#FF8A80;--err-soft:#3A1F1D}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10151C;--card:#1A222D;--ink:#EEF1F5;--muted:#A3ADBA;--line:#3A4654;--accent:#2E6CC0;--accent-ink:#FFFFFF;--accent-soft:#1E2F47;--accent-strong:#C3D9F6;--err:#FF8A80;--err-soft:#3A1F1D}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.4;-webkit-text-size-adjust:100%}
+button,input,select{font-family:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:440px;margin:0 auto;padding:20px 16px 32px;display:flex;flex-direction:column;gap:16px}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--muted);margin:0}
+.sec{display:flex;flex-direction:column;gap:8px}
+.card{background:var(--card);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.primary{min-height:52px;border:0;border-radius:14px;background:var(--accent);color:var(--accent-ink);font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px}
+.note{font-size:13px;line-height:18px;color:var(--muted);margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<style>
+.head{display:flex;flex-direction:column;gap:2px}
+.head .club{font-size:13px;font-weight:600;color:var(--muted)}
+.head h1{margin:0;font-size:26px;line-height:34px;font-weight:700;text-wrap:balance}
+</style>
+<header class="head">
+<div class="club">RC Varaždin</div>
+<h1 id="naslov">Barkod za uplatu</h1>
+</header>
+
+<form id="v-form" novalidate style="display:flex;flex-direction:column;gap:16px">
+
+<style>
+.row2{display:flex;gap:10px}
+.acct{flex:1;min-width:0;min-height:60px;border:1px solid var(--line);border-radius:14px;background:var(--card);text-align:left;padding:8px 14px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.acct b{font-size:15px;font-weight:600}
+.acct span{font-size:12px;color:var(--muted)}
+.acct[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.acct[aria-pressed="true"] span{color:var(--accent-ink);opacity:.85}
+.pill{flex:1;min-height:44px;border:1px solid var(--line);border-radius:22px;background:var(--card);font-size:14px;font-weight:500;padding:0 10px}
+.pill[aria-pressed="true"]{border:2px solid var(--accent);background:var(--accent-soft);color:var(--accent-strong);font-weight:600}
+</style>
+<section class="sec" aria-labelledby="l-racun">
+<p class="lbl" id="l-racun">1 · RAČUN</p>
+<div class="row2">
+<button type="button" class="acct" id="acct-klub" data-acct="klub" aria-pressed="true"><b>Račun kluba</b><span>HR81 … 96727</span></button>
+<button type="button" class="acct" id="acct-don" data-acct="don" aria-pressed="false"><b>Donacijski</b><span>HR98 … 75844</span></button>
+</div>
+</section>
+
+<section class="sec" id="sec-vrsta" aria-labelledby="l-vrsta">
+<p class="lbl" id="l-vrsta">2 · VRSTA UPLATE</p>
+<div class="row2">
+<button type="button" class="pill" id="vrsta-clanarina" data-vrsta="clanarina" aria-pressed="true">Mjesečna članarina</button>
+<button type="button" class="pill" id="vrsta-drugo" data-vrsta="drugo" aria-pressed="false">Drugo</button>
+</div>
+</section>
+
+<style>
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fld label,.fld .cap{font-size:13px;font-weight:500;color:var(--muted)}
+.fld input,.fld select{height:44px;width:100%;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;background:var(--card)}
+.fld input:disabled{background:var(--bg);color:var(--muted)}
+.fld [aria-invalid="true"]{border-color:var(--err);border-width:2px}
+.fld .err{font-size:13px;line-height:18px;color:var(--err);font-weight:500}
+.fld .hint{font-size:12px;line-height:16px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.month{display:flex;align-items:center;gap:8px}
+.month button{width:44px;height:44px;flex:none;border:1px solid var(--line);border-radius:10px;background:var(--card);display:flex;align-items:center;justify-content:center}
+.month output{flex:1;height:44px;border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:600}
+.chips{display:flex;gap:8px}
+.chips button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px;font-weight:500;padding:0}
+.chips button[aria-pressed="true"]{border:2px solid var(--accent);background:var(--accent-soft);color:var(--accent-strong);font-weight:600}
+.box-err{background:var(--err-soft);color:var(--err);border-radius:10px;padding:10px 12px;font-size:14px;font-weight:500}
+</style>
+<section class="sec" aria-labelledby="l-podaci">
+<p class="lbl" id="l-podaci">PODACI O UPLATI</p>
+<div class="card">
+<div class="fld" id="row-mjesec">
+<span class="cap" id="cap-mjesec">Mjesec</span>
+<div class="month" role="group" aria-labelledby="cap-mjesec">
+<button type="button" id="mj-prev" aria-label="Prethodni mjesec"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></button>
+<output id="mj-tekst" aria-live="polite">Prosinac 2026</output>
+<button type="button" id="mj-next" aria-label="Sljedeći mjesec"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></button>
+</div>
+</div>
+<div class="fld">
+<label for="iznos">Iznos (EUR)</label>
+<input id="iznos" type="text" inputmode="decimal" autocomplete="off" placeholder="npr. 20 ili 20,50" style="font-weight:600">
+<div class="err" id="err-iznos" hidden></div>
+</div>
+<div class="chips" id="row-chips" role="group" aria-label="Brzi iznosi" hidden>
+<button type="button" data-chip="10" aria-pressed="false">10 €</button>
+<button type="button" data-chip="20" aria-pressed="false">20 €</button>
+<button type="button" data-chip="50" aria-pressed="false">50 €</button>
+<button type="button" data-chip="100" aria-pressed="false">100 €</button>
+</div>
+<div class="fld">
+<label for="opis">Opis plaćanja</label>
+<input id="opis" type="text" autocomplete="off" maxlength="35">
+<div class="hint"><span>Slova, brojke i znakovi , . : - + ? ' / ( )</span><span id="opis-br">0/35</span></div>
+<div class="err" id="err-opis" hidden></div>
+</div>
+<div class="row2">
+<div class="fld" style="width:104px;flex:none">
+<label for="model">Model</label>
+<select id="model"><option value="HR00">HR00</option><option value="HR99">HR99</option></select>
+</div>
+<div class="fld" style="flex:1">
+<label for="poziv">Poziv na broj</label>
+<input id="poziv" type="text" inputmode="text" autocomplete="off" maxlength="22">
+</div>
+</div>
+<div class="fld">
+<div class="hint"><span id="poziv-hint">HR00: brojke, najviše tri skupine odvojene crticom, svaka do 12 znamenaka.</span></div>
+<div class="err" id="err-poziv" hidden></div>
+</div>
+</div>
+</section>
+
+<div class="box-err" id="err-opce" role="alert" hidden></div>
+<button type="submit" class="primary" id="btn-napravi">Napravi barkod</button>
+</form>
+
+<style>
+.back{align-self:flex-start;min-height:44px;border:0;background:none;color:var(--accent-strong);font-size:15px;font-weight:600;display:flex;align-items:center;gap:6px;padding:0}
+#slika{width:100%;height:auto;display:block;border-radius:8px;background:#FFFFFF}
+.rows{display:flex;flex-direction:column;margin:0}
+.rows div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14px;line-height:20px}
+.rows div:last-child{padding-bottom:0}
+.rows dt{color:var(--muted)}
+.rows dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.second{flex:1;min-height:48px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:15px;font-weight:600;padding:0 10px}
+.acts{display:flex;flex-direction:column;gap:10px}
+#poruka{font-size:14px;line-height:20px;font-weight:500;min-height:20px;margin:0}
+</style>
+<section id="v-rez" hidden style="display:flex;flex-direction:column;gap:16px" aria-labelledby="rez-naslov">
+<button type="button" class="back" id="btn-natrag"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg><span>Promijeni podatke</span></button>
+<h2 id="rez-naslov" tabindex="-1" style="margin:0;font-size:22px;line-height:28px;font-weight:700">Barkod je spreman</h2>
+<div class="card">
+<img id="slika" alt="">
+<dl class="rows">
+<div><dt>Primatelj</dt><dd id="r-prim"></dd></div>
+<div><dt>IBAN</dt><dd id="r-iban"></dd></div>
+<div><dt>Iznos</dt><dd id="r-iznos"></dd></div>
+<div><dt>Model i poziv na broj</dt><dd id="r-poziv"></dd></div>
+<div><dt>Opis plaćanja</dt><dd id="r-opis"></dd></div>
+</dl>
+</div>
+<div class="acts">
+<button type="button" class="primary" id="btn-podijeli" hidden>Podijeli sliku</button>
+<button type="button" class="primary" id="btn-spremi" hidden>Spremi sliku</button>
+<div class="row2">
+<button type="button" class="second" id="btn-kop-sliku" hidden>Kopiraj sliku</button>
+<button type="button" class="second" id="btn-kop-tekst">Kopiraj podatke</button>
+</div>
+<p id="poruka" role="status" aria-live="polite"></p>
+</div>
+<p class="note">Platitelj skenira barkod u svojem mobilnom bankarstvu. Ako gumbi ovdje ne rade, držite prst na slici i odaberite spremanje ili dijeljenje.</p>
+<p class="note">Barkod nastaje na vašem uređaju. Ništa se ne sprema i ne šalje.</p>
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/pdf417-generator@1.1.1/lib/pdf417.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var PRIMATELJ = 'RC VARAŽDIN';
+  var RACUNI = { klub: 'HR8123600001102296727', don: 'HR9823600001501175844' };
+  var CLANARINA = '70,00';
+  var MJESECI = ['Siječanj', 'Veljača', 'Ožujak', 'Travanj', 'Svibanj', 'Lipanj', 'Srpanj', 'Kolovoz', 'Rujan', 'Listopad', 'Studeni', 'Prosinac'];
+  var DOPUSTENO = /^[0-9A-Za-zČĆĐŠŽčćđšž ,.:\-+?'\/()]*$/;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var danas = new Date();
+  var st = { acct: 'klub', vrsta: 'clanarina', god: danas.getFullYear(), mj: danas.getMonth() };
+  var zadnje = null; // { blob, ime, tekst }
+  var downloads = null;
+
+  function dva(n) { return (n < 10 ? '0' : '') + n; }
+  function fmtIban(i) { return i.slice(0, 4) + ' ' + i.slice(4, 8) + ' ' + i.slice(8, 12) + ' ' + i.slice(12, 16) + ' ' + i.slice(16); }
+
+  // "70", "70,5", "70.50" -> centi (cijeli broj) ili null
+  function parseIznos(s) {
+    s = String(s).replace(/\s/g, '');
+    var m = /^(\d{1,9})(?:[.,](\d{1,2}))?$/.exec(s);
+    if (!m) return null;
+    return parseInt(m[1], 10) * 100 + parseInt(((m[2] || '') + '00').slice(0, 2), 10);
+  }
+  function fmtIznos(c) { return Math.floor(c / 100) + ',' + dva(c % 100); }
+
+  function postaviPolja() {
+    var klub = st.acct === 'klub', clan = klub && st.vrsta === 'clanarina';
+    $('acct-klub').setAttribute('aria-pressed', String(klub));
+    $('acct-don').setAttribute('aria-pressed', String(!klub));
+    $('sec-vrsta').hidden = !klub;
+    $('vrsta-clanarina').setAttribute('aria-pressed', String(st.vrsta === 'clanarina'));
+    $('vrsta-drugo').setAttribute('aria-pressed', String(st.vrsta === 'drugo'));
+    $('row-mjesec').hidden = !clan;
+    $('row-chips').hidden = klub;
+    $('model').value = 'HR00';
+    if (clan) {
+      $('mj-tekst').textContent = MJESECI[st.mj] + ' ' + st.god;
+      $('iznos').value = CLANARINA;
+      $('opis').value = 'Članarina ' + dva(st.mj + 1) + '/' + st.god;
+      $('poziv').value = dva(st.mj + 1) + st.god;
+    } else if (klub) {
+      $('iznos').value = ''; $('opis').value = ''; $('poziv').value = '';
+    } else {
+      $('iznos').value = ''; $('opis').value = '';
+      $('poziv').value = danas.getFullYear() + dva(danas.getMonth() + 1);
+    }
+    osvjeziModel(); osvjeziBrojac(); osvjeziChipove(); ocistiGreske();
+  }
+
+  function osvjeziModel() {
+    var hr99 = $('model').value === 'HR99';
+    if (hr99) $('poziv').value = '';
+    $('poziv').disabled = hr99;
+    $('poziv-hint').textContent = hr99
+      ? 'HR99: uplata bez poziva na broj.'
+      : 'HR00: brojke, najviše tri skupine odvojene crticom, svaka do 12 znamenaka.';
+  }
+  function osvjeziBrojac() { $('opis-br').textContent = Array.from($('opis').value).length + '/35'; }
+  function osvjeziChipove() {
+    var c = parseIznos($('iznos').value);
+    document.querySelectorAll('#row-chips button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(c !== null && c === parseInt(b.dataset.chip, 10) * 100));
+    });
+  }
+
+  function ocistiGreske() {
+    ['iznos', 'opis', 'poziv'].forEach(function (k) {
+      $('err-' + k).hidden = true; $('err-' + k).textContent = ''; $(k).removeAttribute('aria-invalid');
+    });
+    $('err-opce').hidden = true; $('err-opce').textContent = '';
+  }
+  function greska(k, poruka) {
+    $('err-' + k).textContent = poruka; $('err-' + k).hidden = false; $(k).setAttribute('aria-invalid', 'true');
+  }
+
+  // Vraća podatke uplate ili null (i prikaže greške)
+  function provjeri() {
+    ocistiGreske();
+    var prvo = null;
+    function g(k, p) { greska(k, p); if (!prvo) prvo = k; }
+
+    var centi = parseIznos($('iznos').value);
+    if (centi === null) g('iznos', 'Upišite iznos brojkama, npr. 70 ili 70,50.');
+    else if (centi <= 0) g('iznos', 'Iznos mora biti veći od nule.');
+
+    var opis = $('opis').value.trim().replace(/\s+/g, ' ');
+    if (!opis) g('opis', 'Upišite opis plaćanja.');
+    else if (Array.from(opis).length > 35) g('opis', 'Opis je predug: u barkod stane najviše 35 znakova.');
+    else if (!DOPUSTENO.test(opis)) {
+      var los = Array.from(opis).filter(function (z) { return !DOPUSTENO.test(z); })[0];
+      g('opis', 'Znak „' + los + '” nije dopušten u barkodu. Zamijenite ga ili obrišite.');
+    }
+
+    var model = $('model').value, poziv = $('poziv').value.trim();
+    if (model === 'HR00') {
+      if (!poziv) g('poziv', 'Upišite poziv na broj ili odaberite model HR99.');
+      else if (!/^[0-9-]+$/.test(poziv)) g('poziv', 'Poziv na broj smije imati samo brojke i crtice.');
+      else if (poziv.length > 22) g('poziv', 'Poziv na broj smije imati najviše 22 znaka.');
+      else if (!/^\d{1,12}(-\d{1,12}){0,2}$/.test(poziv)) g('poziv', 'Najviše tri skupine brojki odvojene crticom, svaka do 12 znamenaka.');
+    } else { poziv = ''; }
+
+    if (prvo) { $(prvo).focus(); return null; }
+    return { iban: RACUNI[st.acct], centi: centi, opis: opis, model: model, poziv: poziv };
+  }
+
+  function sadrzajBarkoda(d) {
+    return ['HRVHUB30', 'EUR', ('000000000000000' + d.centi).slice(-15), '', '', '',
+      PRIMATELJ, '', '', d.iban, d.model, d.poziv, '', d.opis].join('\n');
+  }
+
+  // Biblioteka čita znak po znak kao bajt, pa tekst prvo ide u UTF-8.
+  function uBajtove(s) {
+    var b = new TextEncoder().encode(s), out = '';
+    for (var i = 0; i < b.length; i++) out += String.fromCharCode(b[i]);
+    return out;
+  }
+
+  // HUB-3: 9 stupaca podataka, razina ispravljanja pogrešaka 4, omjer visine retka 3:1.
+  function nacrtajBarkod(sadrzaj, mjerilo) {
+    PDF417.ROWHEIGHT = 3;
+    var bajtovi = uBajtove(sadrzaj), proba = document.createElement('canvas'), omjer = null;
+    for (var a = 3; a <= 300; a++) {
+      PDF417.draw(bajtovi, proba, a / 10, 4, 1, '#000000');
+      if ((proba.width - 35 - 2 * PDF417.QUIETH) / 17 - 2 === 9) { omjer = a / 10; break; }
+    }
+    if (omjer === null) throw new Error('stupci');
+    var c = document.createElement('canvas');
+    PDF417.draw(bajtovi, c, omjer, 4, mjerilo, '#000000');
+    return c;
+  }
+
+  function sloziSliku(d, sadrzaj) {
+    var bar = nacrtajBarkod(sadrzaj, 4), rub = 48, W = bar.width + 2 * rub;
+    var retci = [
+      ['bold 34px Arial, Helvetica, sans-serif', PRIMATELJ],
+      ['28px Arial, Helvetica, sans-serif', 'IBAN: ' + d.iban],
+      ['28px Arial, Helvetica, sans-serif', 'Iznos: ' + fmtIznos(d.centi) + ' EUR'],
+      ['28px Arial, Helvetica, sans-serif', 'Model i poziv na broj: ' + d.model + (d.poziv ? ' ' + d.poziv : '')],
+      ['28px Arial, Helvetica, sans-serif', 'Opis plaćanja: ' + d.opis],
+      ['24px Arial, Helvetica, sans-serif', 'Skenirajte barkod u mobilnom bankarstvu.']
+    ];
+    var c = document.createElement('canvas');
+    c.width = W; c.height = rub + bar.height + 44 + retci.length * 46 + rub - 10;
+    var x = c.getContext('2d');
+    x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, c.width, c.height);
+    x.imageSmoothingEnabled = false;
+    x.drawImage(bar, rub, rub);
+    x.fillStyle = '#000000'; x.textBaseline = 'top';
+    var y = rub + bar.height + 44;
+    retci.forEach(function (r, i) {
+      x.font = r[0]; if (i === retci.length - 1) x.fillStyle = '#444444';
+      x.fillText(r[1], rub, y, W - 2 * rub); y += 46;
+    });
+    c.dataset.stupci = String((bar.width / 4 - 35 - 2 * PDF417.QUIETH) / 17 - 2);
+    return c;
+  }
+
+  function imeDatoteke(d) {
+    var o = d.opis.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+      .replace(/[^0-9A-Za-z]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+    return 'Barkod_RC_Varazdin_' + (o || 'uplata') + '_' + fmtIznos(d.centi).replace(',', '-') + 'EUR.png';
+  }
+
+  function poruka(t) { $('poruka').textContent = t; }
+
+  function napravi(e) {
+    e.preventDefault();
+    var d = provjeri();
+    if (!d) return;
+    if (typeof PDF417 === 'undefined') {
+      $('err-opce').textContent = 'Dio za izradu barkoda se nije učitao. Provjerite internet i osvježite stranicu.';
+      $('err-opce').hidden = false; return;
+    }
+    var sadrzaj = sadrzajBarkoda(d), platno;
+    try { platno = sloziSliku(d, sadrzaj); }
+    catch (err) {
+      $('err-opce').textContent = 'Barkod se nije mogao izraditi s ovim podacima. Skratite opis i pokušajte ponovno.';
+      $('err-opce').hidden = false; return;
+    }
+    platno.toBlob(function (blob) {
+      if (!blob) { $('err-opce').textContent = 'Slika se nije mogla izraditi. Pokušajte ponovno.'; $('err-opce').hidden = false; return; }
+      var ime = imeDatoteke(d), modelPoziv = d.model + (d.poziv ? ' ' + d.poziv : '');
+      zadnje = {
+        blob: blob, ime: ime,
+        tekst: 'Uplata: ' + PRIMATELJ + '\nIBAN: ' + d.iban + '\nIznos: ' + fmtIznos(d.centi) + ' EUR\nModel i poziv na broj: ' + modelPoziv + '\nOpis plaćanja: ' + d.opis
+      };
+      var slika = $('slika');
+      if (slika.src) { try { URL.revokeObjectURL(slika.src); } catch (x) {} }
+      slika.src = URL.createObjectURL(blob);
+      slika.alt = '2D barkod za uplatu ' + fmtIznos(d.centi) + ' EUR, primatelj ' + PRIMATELJ;
+      slika.dataset.stupci = platno.dataset.stupci;
+      $('r-prim').textContent = PRIMATELJ;
+      $('r-iban').textContent = fmtIban(d.iban);
+      $('r-iznos').textContent = fmtIznos(d.centi) + ' EUR';
+      $('r-poziv').textContent = modelPoziv;
+      $('r-opis').textContent = d.opis;
+      poruka('');
+      var dijeljenje = false;
+      try {
+        var f = new File([blob], ime, { type: 'image/png' });
+        dijeljenje = !!(navigator.canShare && navigator.canShare({ files: [f] }));
+      } catch (x) {}
+      $('btn-podijeli').hidden = !dijeljenje;
+      $('btn-spremi').hidden = !(downloads || !window.claude);
+      $('btn-spremi').className = dijeljenje ? 'second' : 'primary';
+      $('btn-kop-sliku').hidden = !(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
+      $('v-form').hidden = true; $('v-rez').hidden = false;
+      $('naslov').textContent = 'Barkod za uplatu';
+      $('rez-naslov').focus();
+      window.scrollTo(0, 0);
+    }, 'image/png');
+  }
+
+  var SAVJET = ' Držite prst na slici i odaberite spremanje ili dijeljenje.';
+
+  function spremi() {
+    if (!zadnje) return;
+    if (downloads) {
+      downloads.save({ filename: zadnje.ime, data: zadnje.blob }).then(function () {
+        poruka('Slika je spremljena.');
+      }, function (err) {
+        poruka(err && err.code === 'declined' ? 'Spremanje je otkazano.' : 'Spremanje ovdje nije uspjelo.' + SAVJET);
+      });
+      return;
+    }
+    try {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(zadnje.blob); a.download = zadnje.ime;
+      document.body.appendChild(a); a.click(); a.remove();
+      poruka('Slika je poslana na spremanje.');
+    } catch (x) { poruka('Spremanje ovdje nije uspjelo.' + SAVJET); }
+  }
+  function podijeli() {
+    if (!zadnje) return;
+    try {
+      navigator.share({ files: [new File([zadnje.blob], zadnje.ime, { type: 'image/png' })], title: 'Barkod za uplatu' })
+        .then(function () { poruka(''); }, function (err) {
+          if (!err || err.name !== 'AbortError') poruka('Dijeljenje ovdje nije uspjelo.' + SAVJET);
+        });
+    } catch (x) { poruka('Dijeljenje ovdje nije uspjelo.' + SAVJET); }
+  }
+  function kopirajSliku() {
+    if (!zadnje) return;
+    try {
+      navigator.clipboard.write([new ClipboardItem({ 'image/png': zadnje.blob })]).then(function () {
+        poruka('Slika je kopirana. Zalijepite je u poruku.');
+      }, function () { poruka('Kopiranje slike ovdje nije dopušteno.' + SAVJET); });
+    } catch (x) { poruka('Kopiranje slike ovdje nije dopušteno.' + SAVJET); }
+  }
+  function kopirajTekst() {
+    if (!zadnje) return;
+    try {
+      navigator.clipboard.writeText(zadnje.tekst).then(function () {
+        poruka('Podaci za uplatu su kopirani kao tekst.');
+      }, function () { poruka('Kopiranje ovdje nije dopušteno. Podaci su ispisani iznad.'); });
+    } catch (x) { poruka('Kopiranje ovdje nije dopušteno. Podaci su ispisani iznad.'); }
+  }
+
+  // Događaji
+  document.querySelectorAll('.acct').forEach(function (b) {
+    b.addEventListener('click', function () { st.acct = b.dataset.acct; postaviPolja(); });
+  });
+  document.querySelectorAll('.pill').forEach(function (b) {
+    b.addEventListener('click', function () { st.vrsta = b.dataset.vrsta; postaviPolja(); });
+  });
+  function pomakniMjesec(k) {
+    var m = st.mj + k;
+    st.god += Math.floor(m / 12); st.mj = ((m % 12) + 12) % 12;
+    postaviPolja();
+  }
+  $('mj-prev').addEventListener('click', function () { pomakniMjesec(-1); });
+  $('mj-next').addEventListener('click', function () { pomakniMjesec(1); });
+  document.querySelectorAll('#row-chips button').forEach(function (b) {
+    b.addEventListener('click', function () { $('iznos').value = b.dataset.chip + ',00'; osvjeziChipove(); });
+  });
+  $('iznos').addEventListener('input', osvjeziChipove);
+  $('iznos').addEventListener('blur', function () {
+    var c = parseIznos($('iznos').value); if (c !== null) $('iznos').value = fmtIznos(c);
+  });
+  $('opis').addEventListener('input', osvjeziBrojac);
+  $('model').addEventListener('change', osvjeziModel);
+  $('v-form').addEventListener('submit', napravi);
+  $('btn-natrag').addEventListener('click', function () {
+    $('v-rez').hidden = true; $('v-form').hidden = false; window.scrollTo(0, 0);
+  });
+  $('btn-spremi').addEventListener('click', spremi);
+  $('btn-podijeli').addEventListener('click', podijeli);
+  $('btn-kop-sliku').addEventListener('click', kopirajSliku);
+  $('btn-kop-tekst').addEventListener('click', kopirajTekst);
+
+  postaviPolja();
+
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('downloads').then(function (d) {
+      downloads = d || null;
+      if (downloads && zadnje) $('btn-spremi').hidden = false;
+    }, function () {});
+  }
+})();
+</script>
+</body>
+</html>
