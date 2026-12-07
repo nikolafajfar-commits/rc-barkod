@@ -375,11 +375,7 @@ button{cursor:pointer}
       $('r-poziv').textContent = modelPoziv;
       $('r-opis').textContent = d.opis;
       poruka('');
-      var dijeljenje = false;
-      try {
-        var f = new File([blob], ime, { type: 'image/png' });
-        dijeljenje = !!(navigator.canShare && navigator.canShare({ files: [f] }));
-      } catch (x) {}
+      var dijeljenje = mozeDijeliti();
       $('btn-podijeli').hidden = !dijeljenje;
       $('btn-spremi').hidden = !(downloads || !window.claude);
       $('btn-spremi').className = dijeljenje ? 'second' : 'primary';
@@ -392,6 +388,14 @@ button{cursor:pointer}
   }
 
   var SAVJET = ' Držite prst na slici i odaberite spremanje ili dijeljenje.';
+  var SAVJET_IOS = 'Držite prst na slici barkoda i odaberite „Spremi u Fotografije” (Save to Photos).';
+  // iPhone i iPad: web-stranica ne smije sama pisati u Fotografije; put do galerije je sustavski izbornik.
+  var JE_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  function datoteka() { return new File([zadnje.blob], zadnje.ime, { type: 'image/png' }); }
+  function mozeDijeliti() {
+    try { return !!(navigator.canShare && navigator.canShare({ files: [datoteka()] })); } catch (x) { return false; }
+  }
 
   function spremi() {
     if (!zadnje) return;
@@ -403,17 +407,29 @@ button{cursor:pointer}
       });
       return;
     }
+    if (JE_IOS) {
+      if (!mozeDijeliti()) { poruka(SAVJET_IOS); return; }
+      poruka('U izborniku odaberite „Spremi sliku” (Save Image). Slika tada ide u Fotografije.');
+      try {
+        navigator.share({ files: [datoteka()] }).then(function () {
+          poruka('Ako ste odabrali „Spremi sliku”, barkod je u Fotografijama.');
+        }, function (err) {
+          poruka(err && err.name === 'AbortError' ? 'Spremanje je otkazano.' : SAVJET_IOS);
+        });
+      } catch (x) { poruka(SAVJET_IOS); }
+      return;
+    }
     try {
       var a = document.createElement('a');
       a.href = URL.createObjectURL(zadnje.blob); a.download = zadnje.ime;
       document.body.appendChild(a); a.click(); a.remove();
-      poruka('Slika je poslana na spremanje.');
+      poruka('Slika je spremljena u Preuzimanja. U galeriji je u albumu Download (Preuzimanja). Ako je nema, držite prst na slici i odaberite „Preuzmi sliku”.');
     } catch (x) { poruka('Spremanje ovdje nije uspjelo.' + SAVJET); }
   }
   function podijeli() {
     if (!zadnje) return;
     try {
-      navigator.share({ files: [new File([zadnje.blob], zadnje.ime, { type: 'image/png' })], title: 'Barkod za uplatu' })
+      navigator.share({ files: [datoteka()] })
         .then(function () { poruka(''); }, function (err) {
           if (!err || err.name !== 'AbortError') poruka('Dijeljenje ovdje nije uspjelo.' + SAVJET);
         });
