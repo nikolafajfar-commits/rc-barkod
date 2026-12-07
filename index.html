@@ -168,7 +168,7 @@ button{cursor:pointer}
 </div>
 <p id="poruka" role="status" aria-live="polite"></p>
 </div>
-<p class="note">Platitelj skenira barkod u svojem mobilnom bankarstvu. Ako gumbi ovdje ne rade, držite prst na slici i odaberite spremanje ili dijeljenje.</p>
+<p class="note" id="uputa">Platitelj skenira barkod u svojem mobilnom bankarstvu. Ako gumbi ovdje ne rade, držite prst na slici i odaberite spremanje ili dijeljenje.</p>
 <p class="note">Barkod nastaje na vašem uređaju. Ništa se ne sprema i ne šalje.</p>
 </section>
 
@@ -377,8 +377,13 @@ button{cursor:pointer}
       poruka('');
       var dijeljenje = mozeDijeliti();
       $('btn-podijeli').hidden = !dijeljenje;
-      $('btn-spremi').hidden = !(downloads || !window.claude);
-      $('btn-spremi').className = dijeljenje ? 'second' : 'primary';
+      // Gdje dijeljenje radi, dovoljan je jedan gumb: sustavski izbornik nudi i slanje i spremanje.
+      $('btn-spremi').hidden = dijeljenje || !(downloads || !window.claude);
+      $('uputa').textContent = !dijeljenje
+        ? 'Platitelj skenira barkod u svojem mobilnom bankarstvu. Ako gumbi ovdje ne rade, držite prst na slici i odaberite spremanje ili dijeljenje.'
+        : (JE_IOS
+          ? 'U izborniku odaberite Viber ili WhatsApp. Za galeriju odaberite „Spremi sliku” (Save Image).'
+          : 'U izborniku odaberite Viber ili WhatsApp. Za galeriju držite prst na slici i odaberite „Preuzmi sliku”.');
       $('btn-kop-sliku').hidden = !(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
       $('v-form').hidden = true; $('v-rez').hidden = false;
       $('naslov').textContent = 'Barkod za uplatu';
