@@ -1,0 +1,7 @@
+{
+  "name": "rc-barkod-testovi",
+  "private": true,
+  "description": "Testovi: izrada barkoda u pregledniku i čitanje natrag (ZXing). Playwright mora biti dostupan (require('playwright')).",
+  "scripts": { "test": "node test.js" },
+  "devDependencies": { "@zxing/library": "0.21.3" }
+}
